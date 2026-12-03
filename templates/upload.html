@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Resume Upload</title>
+        <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+    </head>
+    <body>
+        <h1>Upload Your Resume</h1>
+        <p>Select your resume to begin the review process.</p>
+
+        <form action="/review" method="post"
+              enctype="multipart/form-data"
+              onsubmit="return validateForm()"
+              novalidate>
+
+            <input type="file" name="resume"
+                   accept=".pdf,.doc,.docx">
+            <br><br>
+
+            <label for="job_title">
+                Select Job Title:
+            </label>
+            <select id="job_title" name="job_title" onchange="toggleCustomJobTitle()" required>
+                <option value="">-- Select Job Title --</option>
+                <option value="Python Developer">Python Developer</option>
+                <option value="Java Developer">Java Developer</option>
+                <option value="Full Stack Developer">Full Stack Developer</option>
+                <option value="Frontend Developer">Frontend Developer</option>
+                <option value="Backend Developer">Backend Developer</option>
+                <option value="Data Analyst">Data Analyst</option>
+                <option value="Data Scientist">Data Scientist</option>
+                <option value="Machine Learning Engineer">Machine Learning Engineer</option>
+                <option value="AI Engineer">AI Engineer</option>
+                <option value="Software Engineer">Software Engineer</option>
+                <option value="Web Developer">Web Developer</option>
+                <option value="Database Administrator">Database Administrator</option>
+                <option value="DevOps Engineer">DevOps Engineer</option>
+                <option value="Cybersecurity Analyst">Cybersecurity Analyst</option>
+                <option value="Others">Others</option>
+            </select>
+
+            <div id="custom_job_title_container" class="custom-job-title-wrapper" style="display: none;">
+                <input
+                    type="text"
+                    id="custom_job_title"
+                    name="custom_job_title"
+                    placeholder="Enter your job title">
+            </div>
+
+            <label for="job_description">
+                Enter Job Description:
+            </label>
+            <br>
+
+            <textarea
+                id="job_description"
+                name="job_description"
+                rows="8"
+                cols="50"
+                placeholder="Paste the job description here..."
+                required></textarea>
+
+            <br><br>
+            <button type="submit">Upload Resume</button>
+        </form>
+
+        <a href="/">Back to Home</a>
+
+        <script>
+            function playAlertBeep() {
+                const audioContext = new (
+                    window.AudioContext ||
+                    window.webkitAudioContext
+                )();
+
+                const oscillator = audioContext.createOscillator();
+                oscillator.connect(audioContext.destination);
+                oscillator.frequency.value = 800;
+
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + 0.15);
+            }
+
+            function toggleCustomJobTitle() {
+                const jobTitleSelect = document.getElementById("job_title");
+                const customContainer = document.getElementById("custom_job_title_container");
+                const customInput = document.getElementById("custom_job_title");
+
+                if (jobTitleSelect.value === "Others") {
+                    customContainer.style.display = "block";
+                    customInput.required = true;
+                } else {
+                    customContainer.style.display = "none";
+                    customInput.required = false;
+                    customInput.value = "";
+                }
+            }
+
+            document.addEventListener("DOMContentLoaded", toggleCustomJobTitle);
+
+            function validateForm() {
+                const jobTitle = document.getElementById("job_title").value.trim();
+                const customJobTitle = document.getElementById("custom_job_title").value.trim();
+                const jobDescription =
+                    document.getElementById("job_description").value.trim();
+
+                const resume =
+                    document.querySelector('input[name="resume"]');
+
+                if (jobTitle === "") {
+                    playAlertBeep();
+                    alert("Please select a job title!");
+                    return false;
+                }
+
+                if (jobTitle === "Others" && customJobTitle === "") {
+                    playAlertBeep();
+                    alert("Please enter your job title!");
+                    return false;
+                }
+
+                if (jobDescription === "") {
+                    playAlertBeep();
+                    alert("Please enter your job description!");
+                    return false;
+                }
+
+                if (resume.files.length === 0) {
+                    alert("Please upload your resume!");
+                    return false;
+                }
+
+                return true;
+            }
+        </script>
+
+    </body>
+</html>

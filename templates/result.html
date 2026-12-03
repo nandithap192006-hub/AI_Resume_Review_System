@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Resume Review Result</title>
+    <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+</head>
+<body>
+    <h1>Resume Uploaded Successfully!</h1>
+
+    <p>Your file has passed the extension check.</p>
+
+    <p>File name: {{ filename }}</p>
+    {% if job_title %}
+    <p class="job-title-badge">Target Job Title: {{ job_title }}</p>
+    {% endif %}
+
+    <h2>Resume Analysis</h2>
+
+    <!--Display resume correctness score-->
+    <h3>Resume Completeness Score</h3>
+    <p>{{ score | int }}%</p>
+
+    {% if score == 100 %}
+    <p>All four recognised resume sections were detected!</p>
+    {% elif score >= 75 %}
+    <p>Good section coverage. Review any missing sections.</p>
+    {% elif score >= 50 %}
+    <p>Some sections were detected. Consider adding the missing ones.</p>
+    {% else %}
+    <p>Several recognised sections were not detected. Review your resume.</p>
+    {% endif %}
+
+    <!-- Display technical skills found in the resume -->
+    <h3>Technical Skills Found</h3>
+
+    {% if found_skills %}
+    <ul>
+        {% for skill in found_skills %}
+            <li>{{ skill }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>No recognised technical skills were detected.</p>
+    {% endif %}
+
+    {% if found_sections %}
+    <h3>Sections Found</h3>
+    <ul>
+        {% for section in found_sections %}
+            <li>{{ section }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>No recognised resume sections found.</p>
+    {% endif %}
+
+    <!--Display missing resume sections-->
+    <h3>Sections to Consider Adding</h3>
+
+        {% if missing_sections %}
+    <ul>
+        {% for section in missing_sections %}
+            <li>{{ section }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>All recognised sections were found!</p>
+    {% endif %}
+
+    <!-- Job Skill Matching Results -->
+    <h2>Job Skill Matching</h2>
+
+    <h3>Matching Skills</h3>
+
+    {% if matched_skills %}
+    <ul>
+        {% for skill in matched_skills %}
+            <li>{{ skill }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>No matching skills found.</p>
+    {% endif %}
+
+    <h3>Missing Job Skills</h3>
+
+    {% if missing_skills %}
+    <ul>
+        {% for skill in missing_skills %}
+            <li>{{ skill }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>No missing skills! All required skills were found.</p>
+    {% endif %}
+
+    <h3>Job Match Percentage</h3>
+
+    <h1>{{ job_match_percentage }}%</h1>
+
+    <p>
+        Your resume matches {{ job_match_percentage }}%
+        of the required job skills.
+    </p>
+
+    <h2>Extracted Resume Text</h2>
+
+    <div>
+        <pre>{{ resume_text }}</pre>
+    </div>
+
+    <a href="/upload">Upload Another Resume</a>
+    <br>
+    <a href="/">Back to Home</a>
+    <hr>
+
+    <h2>Resume Improvement Suggestions</h2>
+
+    {% if suggestions %}
+
+        <ul>
+            {% for suggestion in suggestions %}
+                <li>{{ suggestion }}</li>
+            {% endfor %}
+        </ul>
+
+    {% else %}
+
+        <p>Great! No improvement suggestions at the moment.</p>
+
+    {% endif %}
+
+    <h2>AI Skill Gap Learning Roadmap</h2>
+
+    <p>Follow this roadmap to improve your missing job skills.</p>
+
+    {% if learning_plan %}
+
+        {% for item in learning_plan %}
+
+            <hr>
+
+            <h3>Learn {{ item.skill }}</h3>
+
+            <h4>Topics to Learn</h4>
+
+            <ol>
+                {% for topic in item.topics %}
+                    <li>{{ topic }}</li>
+                {% endfor %}
+            </ol>
+
+            <h4>Practice Project</h4>
+
+            <p>{{ item.project }}</p>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>No learning roadmap is available for the detected missing skills yet.</p>
+
+    {% endif %}
+
+    <hr>
+
+    <h2>Download Your Resume Analysis Report</h2>
+
+    <p>Download your complete resume analysis as a PDF document.</p>
+
+    <a href="{{ url_for('download_report') }}">
+        <button type="button">Download PDF Report</button>
+    </a>
+</body>
+</html>

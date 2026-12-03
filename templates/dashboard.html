@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>Welcome to Your Dashboard!</h1>
+    <p>You have logged in successfully.</p>
+    <div class="stats-container">
+
+        <div class="stat-card">
+            <h3>Total Resumes Analysed</h3>
+            <p>{{ total_resumes }}</p>
+        </div>
+
+        
+
+        <div class="stat-card">
+            <h3>Average Resume Score</h3>
+            <p>{{ average_score }}%</p>
+
+            <div class="progress-bar">
+                <div class="progress-fill"
+                    style="width: {{ average_score }}%;">
+                </div>
+            </div>
+        </div>
+
+       <div class="stat-card">
+            <h3>Average Job Match</h3>
+            <p>{{ average_job_match }}%</p>
+
+            <div class="progress-bar">
+                <div class="progress-fill"
+                    style="width: {{ average_job_match }}%;">
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <h3>Total Reports Generated</h3>
+            <p>{{ total_reports }}</p>
+        </div>
+
+    </div>
+
+    <form action="/upload" method="get">
+        <button type="submit" class="review-button">Review My Resume</button>
+    </form>
+
+    <form action="/history" method="get">
+        <button type="submit" class="review-button">View Resume History</button>
+    </form>
+
+    <form action="/compare" method="get">
+        <button type="submit" class="review-button">Resume Comparison</button>
+    </form>
+
+    <form action="/logout" method="post" class="logout-form">
+        <button type="submit" class="logout-button">Logout</button>
+    </form>
+
+    <div class="stat-card">
+        <h3>Resume Score Trend</h3>
+
+        <canvas id="scoreChart"></canvas>
+    </div>
+
+    <div class="stat-card">
+        <h3>Job Match Trend</h3>
+        <canvas id="jobMatchChart"></canvas>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        const scoreData = {{ score_history | tojson }};
+
+        const labels = scoreData.map(item => item[0]);
+        const scores = scoreData.map(item => item[1]);
+
+        new Chart(document.getElementById('scoreChart'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Resume Score',
+                    data: scores,
+                    borderWidth: 3,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+    </script>
+
+    <script>
+        const jobMatchData = {{ job_match_history | tojson }};
+
+        const jobLabels = jobMatchData.map(item => item[0]);
+        const jobScores = jobMatchData.map(item => item[1]);
+
+        new Chart(document.getElementById('jobMatchChart'), {
+            type: 'line',
+            data: {
+                labels: jobLabels,
+                datasets: [{
+                    label: 'Job Match Percentage',
+                    data: jobScores,
+                    borderWidth: 3,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

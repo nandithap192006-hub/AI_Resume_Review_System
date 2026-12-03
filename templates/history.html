@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Resume Analysis History</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            background-color: #f4f4f4;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background-color: #333;
+            color: white;
+        }
+
+        a {
+            display: inline-block;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Resume Analysis History</h1>
+
+    {% if histories %}
+        <table>
+            <tr>
+                <th>Resume Name</th>
+                <th>Job Title</th>
+                <th>Resume Score</th>
+                <th>Job Match</th>
+                <th>Analysis Date</th>
+                <th>Action</th>
+            </tr>
+
+            {% for item in histories %}
+            <tr>
+                <td>{{ item["filename"] }}</td>
+                <td>{{ item["job_title"] or "-" }}</td>
+                <td>{{ item["resume_score"] }}%</td>
+                <td>{{ item["job_match_percentage"] }}%</td>
+                <td>{{ item["analysis_date"] }}</td>
+                <td>
+                    <a
+                        href="{{url_for('view_report',history_id=item['id'])}}">
+                        View report
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+    {% else %}
+        <p>No resume analysis history found.</p>
+    {% endif %}
+
+    <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+
+</body>
+</html>

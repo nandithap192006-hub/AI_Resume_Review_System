@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Learning Progress</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <h1>My Learning Progress</h1>
+
+    <p>Track the topics you have completed.</p>
+
+    {% if learning_items %}
+
+        {% for item in learning_items %}
+
+            <div class="stat-card">
+                <h3>{{ item[1] }}</h3>
+
+                <label>
+                    {{ item[2] }}
+                </label>
+
+                {% if item[3] == 1 %}
+                    <p>Completed ✅</p>
+                {% else %}
+                    <p>Pending</p>
+                {% endif %}
+
+                <form action="/update-learning-progress" method="POST">
+
+                    <input type="hidden" name="progress_id" value="{{ item[0] }}">
+
+                    <input type="hidden" name="completed" value="1">
+
+                    <button type="submit">Mark Complete</button>
+
+                </form>
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>No learning topics found. Analyse a resume first.</p>
+
+    {% endif %}
+
+    <a href="/dashboard">Back to Dashboard</a>
+
+</body>
+</html>

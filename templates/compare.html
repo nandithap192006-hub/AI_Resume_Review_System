@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Resume Version Comparison</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="compare-page">
+        <div class="compare-header">
+            <div>
+                <span class="compare-eyebrow">VERSION DIFF &amp; ANALYTICS</span>
+                <h1>Resume Version Comparison</h1>
+                <p>Upload your original and updated resumes to compare completeness scores, detected skills, and sections side by side.</p>
+            </div>
+            <a href="{{ url_for('dashboard') }}" class="compare-back-link">← Back to Dashboard</a>
+        </div>
+
+        {% if error_message %}
+        <div class="compare-alert" role="alert">
+            {{ error_message }}
+        </div>
+        {% endif %}
+
+        <form action="/compare" method="post" enctype="multipart/form-data" class="compare-upload-card" onsubmit="return validateCompareForm()">
+            <div class="compare-upload-grid">
+                <div class="compare-upload-box">
+                    <label for="original_resume">Original Resume (PDF or DOCX)</label>
+                    <input type="file" id="original_resume" name="original_resume" accept=".pdf,.docx" required>
+                </div>
+                <div class="compare-upload-box">
+                    <label for="updated_resume">Updated Resume (PDF or DOCX)</label>
+                    <input type="file" id="updated_resume" name="updated_resume" accept=".pdf,.docx" required>
+                </div>
+            </div>
+
+            <div class="compare-jd-field">
+                <label for="compare_job_description">Target Job Description (Optional — enables Job Match Comparison)</label>
+                <textarea
+                    id="compare_job_description"
+                    name="job_description"
+                    rows="4"
+                    placeholder="Paste a job description here to compare job-skill match scores between both resume versions..."></textarea>
+            </div>
+
+            <button type="submit" class="compare-submit-btn">Compare Resume Versions</button>
+        </form>
+
+        {% if comparison %}
+        <section class="compare-results">
+            <!-- Overall Change Summary -->
+            <div class="compare-summary-card">
+                <div class="compare-summary-header">
+                    <h2>Overall Change Summary</h2>
+                    <div class="compare-kpi-pills">
+                        <span class="delta-pill {% if comparison.score_diff > 0 %}delta-positive{% elif comparison.score_diff < 0 %}delta-negative{% else %}delta-neutral{% endif %}">
+                            Score Change: {% if comparison.score_diff > 0 %}+{% endif %}{{ comparison.score_diff }}%
+                        </span>
+                        <span class="delta-pill {% if comparison.added_skills|length > comparison.removed_skills|length %}delta-positive{% elif comparison.removed_skills|length > comparison.added_skills|length %}delta-negative{% else %}delta-neutral{% endif %}">
+                            Skills: +{{ comparison.added_skills|length }} / -{{ comparison.removed_skills|length }}
+                        </span>
+                        {% if comparison.job_match_available %}
+                        <span class="delta-pill {% if comparison.job_match_diff > 0 %}delta-positive{% elif comparison.job_match_diff < 0 %}delta-negative{% else %}delta-neutral{% endif %}">
+                            Job Match: {% if comparison.job_match_diff > 0 %}+{% endif %}{{ comparison.job_match_diff }}%
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <ul class="compare-summary-list">
+                    {% for point in comparison.summary_points %}
+                    <li>{{ point }}</li>
+                    {% endfor %}
+                </ul>
+                <p class="compare-summary-note">{{ comparison.summary_note }}</p>
+            </div>
+
+            <!-- Side-by-Side Original vs Updated Cards -->
+            <div class="compare-side-by-side">
+                <div class="compare-card compare-card--original">
+                    <div class="compare-card-top">
+                        <span class="version-tag version-tag--original">Original Resume</span>
+                        <span class="filename-pill">{{ comparison.original_filename }}</span>
+                    </div>
+
+                    <div class="compare-metric-block">
+                        <div class="compare-metric-row">
+                            <span>Section Completeness Score</span>
+                            <strong>{{ comparison.original_score }}%</strong>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill progress-fill--original" style="width: {{ comparison.original_score }}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="compare-metric-block">
+                        <div class="compare-metric-row">
+                            <span>Job Match Score</span>
+                            <strong>
+                                {% if comparison.job_match_available %}
+                                    {{ comparison.original_job_match }}%
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </strong>
+                        </div>
+                        {% if comparison.job_match_available %}
+                        <div class="progress-bar">
+                            <div class="progress-fill progress-fill--original" style="width: {{ comparison.original_job_match }}%;"></div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="compare-meta-stats">
+                        <div>
+                            <small>Detected Skills</small>
+                            <strong>{{ comparison.original_skills|length }}</strong>
+                        </div>
+                        <div>
+                            <small>Sections Found</small>
+                            <strong>{{ comparison.original_sections|length }} / 4</strong>
+                        </div>
+                        <div>
+                            <small>Word Count</small>
+                            <strong>{{ comparison.original_word_count }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="compare-card-list">
+                        <h4>Detected Sections</h4>
+                        <div class="chip-group">
+                            {% for sec in comparison.original_sections %}
+                            <span class="chip chip-neutral">{{ sec }}</span>
+                            {% else %}
+                            <span class="empty-note">No recognized sections detected</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="compare-card-list">
+                        <h4>Detected Skills</h4>
+                        <div class="chip-group">
+                            {% for skill in comparison.original_skills %}
+                            <span class="chip chip-neutral">{{ skill }}</span>
+                            {% else %}
+                            <span class="empty-note">No recognized skills detected</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="compare-card compare-card--updated">
+                    <div class="compare-card-top">
+                        <span class="version-tag version-tag--updated">Updated Resume</span>
+                        <span class="filename-pill">{{ comparison.updated_filename }}</span>
+                    </div>
+
+                    <div class="compare-metric-block">
+                        <div class="compare-metric-row">
+                            <span>Section Completeness Score</span>
+                            <strong>
+                                {{ comparison.updated_score }}%
+                                <small class="inline-delta {% if comparison.score_diff > 0 %}text-positive{% elif comparison.score_diff < 0 %}text-negative{% endif %}">
+                                    ({% if comparison.score_diff > 0 %}+{% endif %}{{ comparison.score_diff }}%)
+                                </small>
+                            </strong>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ comparison.updated_score }}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="compare-metric-block">
+                        <div class="compare-metric-row">
+                            <span>Job Match Score</span>
+                            <strong>
+                                {% if comparison.job_match_available %}
+                                    {{ comparison.updated_job_match }}%
+                                    <small class="inline-delta {% if comparison.job_match_diff > 0 %}text-positive{% elif comparison.job_match_diff < 0 %}text-negative{% endif %}">
+                                        ({% if comparison.job_match_diff > 0 %}+{% endif %}{{ comparison.job_match_diff }}%)
+                                    </small>
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </strong>
+                        </div>
+                        {% if comparison.job_match_available %}
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ comparison.updated_job_match }}%;"></div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="compare-meta-stats">
+                        <div>
+                            <small>Detected Skills</small>
+                            <strong>{{ comparison.updated_skills|length }}</strong>
+                        </div>
+                        <div>
+                            <small>Sections Found</small>
+                            <strong>{{ comparison.updated_sections|length }} / 4</strong>
+                        </div>
+                        <div>
+                            <small>Word Count</small>
+                            <strong>{{ comparison.updated_word_count }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="compare-card-list">
+                        <h4>Detected Sections</h4>
+                        <div class="chip-group">
+                            {% for sec in comparison.updated_sections %}
+                            <span class="chip {% if sec in comparison.improved_sections %}chip-added{% else %}chip-neutral{% endif %}">{{ sec }}</span>
+                            {% else %}
+                            <span class="empty-note">No recognized sections detected</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="compare-card-list">
+                        <h4>Detected Skills</h4>
+                        <div class="chip-group">
+                            {% for skill in comparison.updated_skills %}
+                            <span class="chip {% if skill in comparison.added_skills %}chip-added{% else %}chip-neutral{% endif %}">
+                                {% if skill in comparison.added_skills %}+ {% endif %}{{ skill }}
+                            </span>
+                            {% else %}
+                            <span class="empty-note">No recognized skills detected</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Charts -->
+            <div class="compare-charts-grid">
+                <div class="stat-card compare-chart-card">
+                    <h3>Score &amp; Alignment Comparison</h3>
+                    <canvas id="comparisonScoreChart"></canvas>
+                </div>
+                <div class="stat-card compare-chart-card">
+                    <h3>Skill Changes Overview</h3>
+                    <canvas id="skillsBreakdownChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Skill Differences -->
+            <div class="compare-skills-grid">
+                <div class="compare-diff-card compare-diff-card--added">
+                    <h3>Newly Added Skills ({{ comparison.added_skills|length }})</h3>
+                    <div class="chip-group">
+                        {% for skill in comparison.added_skills %}
+                        <span class="chip chip-added">+ {{ skill }}</span>
+                        {% else %}
+                        <span class="empty-note">No new skills added.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="compare-diff-card compare-diff-card--removed">
+                    <h3>Removed Skills ({{ comparison.removed_skills|length }})</h3>
+                    <div class="chip-group">
+                        {% for skill in comparison.removed_skills %}
+                        <span class="chip chip-removed">- {{ skill }}</span>
+                        {% else %}
+                        <span class="empty-note">No skills removed.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="compare-diff-card compare-diff-card--retained">
+                    <h3>Retained Skills ({{ comparison.retained_skills|length }})</h3>
+                    <div class="chip-group">
+                        {% for skill in comparison.retained_skills %}
+                        <span class="chip chip-retained">{{ skill }}</span>
+                        {% else %}
+                        <span class="empty-note">No overlapping skills detected.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section-by-Section Comparison -->
+            <div class="compare-sections-panel">
+                <h2>Section-by-Section Comparison</h2>
+                <div class="section-compare-grid">
+                    {% for item in comparison.section_comparisons %}
+                    <div class="section-compare-item">
+                        <div class="section-compare-top">
+                            <h3>{{ item.section }}</h3>
+                            <span class="status-badge {{ item.badge_class }}">{{ item.status }}</span>
+                        </div>
+                        <div class="section-presence-row">
+                            <span>Original: <strong>{{ "Detected" if item.in_original else "Not Detected" }}</strong>{% if item.original_words %} ({{ item.original_words }}w){% endif %}</span>
+                            <span>Updated: <strong>{{ "Detected" if item.in_updated else "Not Detected" }}</strong>{% if item.updated_words %} ({{ item.updated_words }}w){% endif %}</span>
+                        </div>
+                        <p>{{ item.detail }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            const compData = {{ comparison | tojson }};
+
+            const scoreLabels = compData.job_match_available
+                ? ['Completeness Score (%)', 'Job Match Score (%)']
+                : ['Completeness Score (%)'];
+
+            const originalSeries = compData.job_match_available
+                ? [compData.original_score, compData.original_job_match]
+                : [compData.original_score];
+
+            const updatedSeries = compData.job_match_available
+                ? [compData.updated_score, compData.updated_job_match]
+                : [compData.updated_score];
+
+            new Chart(document.getElementById('comparisonScoreChart'), {
+                type: 'bar',
+                data: {
+                    labels: scoreLabels,
+                    datasets: [
+                        {
+                            label: 'Original Resume',
+                            data: originalSeries,
+                            backgroundColor: 'rgba(100, 116, 139, 0.75)',
+                            borderColor: 'rgb(100, 116, 139)',
+                            borderWidth: 1,
+                            borderRadius: 8
+                        },
+                        {
+                            label: 'Updated Resume',
+                            data: updatedSeries,
+                            backgroundColor: 'rgba(79, 70, 229, 0.85)',
+                            borderColor: 'rgb(79, 70, 229)',
+                            borderWidth: 1,
+                            borderRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('skillsBreakdownChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Original Skills', 'Updated Skills', 'Added', 'Retained', 'Removed'],
+                    datasets: [{
+                        label: 'Skill Count',
+                        data: [
+                            compData.original_skills.length,
+                            compData.updated_skills.length,
+                            compData.added_skills.length,
+                            compData.retained_skills.length,
+                            compData.removed_skills.length
+                        ],
+                        backgroundColor: [
+                            'rgba(100, 116, 139, 0.78)',
+                            'rgba(79, 70, 229, 0.85)',
+                            'rgba(16, 185, 129, 0.85)',
+                            'rgba(14, 165, 233, 0.85)',
+                            'rgba(239, 68, 68, 0.82)'
+                        ],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    }
+                }
+            });
+        </script>
+        {% endif %}
+
+        {% if recent_comparisons %}
+        <section class="compare-history-section">
+            <h2>Your Recent Resume Comparisons</h2>
+            <table>
+                <tr>
+                    <th>Original Resume</th>
+                    <th>Updated Resume</th>
+                    <th>Completeness</th>
+                    <th>Job Match</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                </tr>
+                {% for item in recent_comparisons %}
+                <tr>
+                    <td>{{ item["original_filename"] }}</td>
+                    <td>{{ item["updated_filename"] }}</td>
+                    <td>{{ item["original_score"] | int }}% → {{ item["updated_score"] | int }}%</td>
+                    <td>
+                        {% if item["original_job_match"] is not none and item["updated_job_match"] is not none %}
+                            {{ item["original_job_match"] }}% → {{ item["updated_job_match"] }}%
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>{{ item["created_at"] }}</td>
+                    <td><a href="{{ url_for('view_comparison', comparison_id=item['id']) }}">View comparison</a></td>
+                </tr>
+                {% endfor %}
+            </table>
+        </section>
+        {% endif %}
+    </div>
+
+    <script>
+        function validateCompareForm() {
+            const orig = document.getElementById("original_resume");
+            const upd = document.getElementById("updated_resume");
+
+            if (!orig.files || orig.files.length === 0) {
+                alert("Please upload the Original Resume!");
+                return false;
+            }
+            if (!upd.files || upd.files.length === 0) {
+                alert("Please upload the Updated Resume!");
+                return false;
+            }
+            return true;
+        }
+    </script>
+</body>
+</html>

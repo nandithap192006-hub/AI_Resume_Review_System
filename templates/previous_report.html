@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Previous Resume Report</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        h1, h2 {
+            color: #333;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        a {
+            display: inline-block;
+            background: #333;
+            color: white;
+            padding: 10px 18px;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Previous Resume Analysis Report</h1>
+
+    <div class="section">
+        <h2>Resume Details</h2>
+        <p><strong>Filename:</strong> {{ report["filename"] }}</p>
+        {% if report.get("job_title") %}
+        <p><strong>Target Job Title:</strong> {{ report["job_title"] }}</p>
+        {% endif %}
+        <p><strong>Resume Score:</strong> {{ report["score"] }}%</p>
+        <p><strong>Job Match:</strong> {{ report["job_match_percentage"] }}%</p>
+    </div>
+
+    <div class="section">
+        <h2>Detected Skills</h2>
+        <ul>
+            {% for skill in report["found_skills"] %}
+                <li>{{ skill }}</li>
+            {% else %}
+                <li>No skills detected.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>Matching Skills</h2>
+        <ul>
+            {% for skill in report["matched_skills"] %}
+                <li>{{ skill }}</li>
+            {% else %}
+                <li>No matching skills.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>Missing Skills</h2>
+        <ul>
+            {% for skill in report["missing_skills"] %}
+                <li>{{ skill }}</li>
+            {% else %}
+                <li>No missing skills.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>Improvement Suggestions</h2>
+        <ul>
+            {% for suggestion in report["suggestions"] %}
+                <li>{{ suggestion }}</li>
+            {% else %}
+                <li>No suggestions available.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <a href="{{ url_for('history') }}">Back to History</a>
+
+</div>
+
+</body>
+</html>
